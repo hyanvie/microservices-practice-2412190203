@@ -1,8 +1,16 @@
 spring:
   application:
     name: item-service
+  config:
+    import: "${NACOS_CONFIG_IMPORT_PREFIX:optional:}nacos:${spring.application.name}-${CONFIG_ENV:dev}.yaml?refreshEnabled=true"
   cloud:
     nacos:
+      config:
+        server-addr: ${NACOS_SERVER_ADDR:localhost:8848}
+        username: ${NACOS_USERNAME:}
+        password: ${NACOS_PASSWORD:}
+        namespace: ${NACOS_CONFIG_NAMESPACE:dev}
+        group: SECONDLIGHT
       discovery:
         server-addr: ${NACOS_SERVER_ADDR:localhost:8848}
         username: ${NACOS_USERNAME:nacos}
@@ -30,4 +38,7 @@ management:
   endpoints:
     web:
       exposure:
-        include: health,info
+        include: health,info,loggers
+  endpoint:
+    loggers:
+      access: read-only

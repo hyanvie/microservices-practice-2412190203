@@ -1,0 +1,3 @@
+logging:
+  level:
+    com.zjgsu.hyh.service: WARN
