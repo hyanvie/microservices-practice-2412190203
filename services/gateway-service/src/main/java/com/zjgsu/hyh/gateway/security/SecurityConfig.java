@@ -53,13 +53,15 @@ public class SecurityConfig {
                 .httpBasic(basic -> basic.disable())
                 .formLogin(form -> form.disable())
                 .authorizeExchange(auth -> auth
-                        .pathMatchers("/actuator/health", "/api/users/login", "/api/users/*/exists").permitAll()
-                        .pathMatchers(HttpMethod.GET, "/api/items/**").permitAll()
+                        .pathMatchers(HttpMethod.GET, "/actuator/health").permitAll()
+                        .pathMatchers(HttpMethod.POST, "/api/users/login").permitAll()
+                        .pathMatchers(HttpMethod.GET, "/api/items/*").permitAll()
                         .pathMatchers(HttpMethod.POST, "/api/items/*/reserve").hasRole("BUYER")
                         .pathMatchers("/api/users/admin/**").hasRole("ADMIN")
                         .pathMatchers("/api/users/seller/**").hasRole("SELLER")
                         .pathMatchers("/api/users/buyer/**").hasRole("BUYER")
                         .pathMatchers(HttpMethod.POST, "/api/orders").hasRole("BUYER")
+                        .pathMatchers(HttpMethod.GET, "/api/users/*/exists").permitAll()
                         .anyExchange().authenticated())
                 .oauth2ResourceServer(resource -> resource
                         .authenticationEntryPoint((exchange, ex) ->

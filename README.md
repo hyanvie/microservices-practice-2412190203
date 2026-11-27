@@ -494,11 +494,8 @@ docker compose ps
 ```
 
 控制台的服务列表应在 `DEFAULT_GROUP` 中显示三个服务及实例地址：
-`user-service:8083`、`item-service:8081`、`order-service:8082`。服务健康检查
-分别为 `http://localhost:18093/actuator/health`、
-`http://localhost:18091/actuator/health` 和
-`http://localhost:18092/actuator/health`。完成截图后，可运行根目录的
-`bash scripts/smoke-test.sh` 做完整验证。
+`user-service:8083`、`item-service:8081`、`order-service:8082`。业务服务仅在 Compose 网络内提供访问，宿主机通过网关访问业务 API。可运行
+`bash scripts/smoke-test.sh` 从 Compose 网络内核验服务健康、下单及故障恢复。
 
 测试时各服务的 `NACOS_DISCOVERY_ENABLED` 默认值为 `false`，单元测试不会连接
 真实 Nacos；订单服务测试使用模拟的 `DiscoveryClient` 和远程商品响应。分别进入

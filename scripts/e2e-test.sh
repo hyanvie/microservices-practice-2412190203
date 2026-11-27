@@ -14,7 +14,6 @@ if [ -n "$(docker compose ps -q nacos user-db item-db order-db user-service item
   exit 1
 fi
 
-export ITEM_SERVICE_PORT=0
 export ITEM_SERVICE_LOG_LEVEL=DEBUG
 
 docker compose config --quiet
@@ -25,7 +24,7 @@ wait_for_health() {
   local url="$1"
   local name="$2"
   for _ in {1..60}; do
-    if curl --fail --silent --max-time 2 "$url" | grep -q '"status":"UP"'; then
+    if docker compose exec -T nacos curl --fail --silent --max-time 2 "$url" | grep -q '"status":"UP"'; then
       printf '%s health check passed\n' "$name"
       return 0
     fi
@@ -73,7 +72,7 @@ order_count() {
 post_order() {
   local item_id="$1"
   local buyer_id="$2"
-  curl --silent --show-error --max-time 5 --write-out $'\n%{http_code}' \
+  docker compose exec -T nacos curl --silent --show-error --max-time 5 --write-out $'\n%{http_code}' \
     -H 'Content-Type: application/json' \
     -d "{\"itemId\":\"$item_id\",\"buyerId\":\"$buyer_id\"}" \
     "$ORDER_URL/api/orders"
@@ -122,12 +121,11 @@ if [ "${#item_instances[@]}" -ne 2 ]; then
 fi
 
 for instance in "${item_instances[@]}"; do
-  port="$(docker inspect --format '{{(index (index .NetworkSettings.Ports "8081/tcp") 0).HostPort}}' "$instance")"
-  wait_for_health "http://127.0.0.1:${port}/actuator/health" "item-service $instance"
+  address="$(docker inspect --format '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' "$instance")"
+  wait_for_health "http://${address}:8081/actuator/health" "item-service $instance"
 done
 
-order_port="$(docker compose port order-service 8082 | head -n 1 | sed 's/.*://')"
-ORDER_URL="http://127.0.0.1:${order_port}"
+ORDER_URL="http://order-service:8082"
 wait_for_health "$ORDER_URL/actuator/health" "order-service"
 
 run_id="$(date +%s)-$$"
@@ -189,8 +187,8 @@ printf 'item-service unavailable returned HTTP 503 without creating an order\n'
 docker compose start item-service >/dev/null
 mapfile -t item_instances < <(wait_for_item_instances)
 for instance in "${item_instances[@]}"; do
-  port="$(docker inspect --format '{{(index (index .NetworkSettings.Ports "8081/tcp") 0).HostPort}}' "$instance")"
-  wait_for_health "http://127.0.0.1:${port}/actuator/health" "recovered item-service $instance"
+  address="$(docker inspect --format '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' "$instance")"
+  wait_for_health "http://${address}:8081/actuator/health" "recovered item-service $instance"
 done
 
 recovery_ready=0

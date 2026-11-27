@@ -8,7 +8,7 @@ wait_for_health() {
   local url="$1"
   local name="$2"
   for _ in {1..30}; do
-    if curl --fail --silent "$url" | grep -q '"status":"UP"'; then
+    if docker compose exec -T nacos curl --fail --silent --max-time 2 "$url" | grep -q '"status":"UP"'; then
       printf '%s health check passed\n' "$name"
       return 0
     fi
@@ -53,10 +53,10 @@ expect_http_status() {
   local actual
 
   if [ -n "$body" ]; then
-    actual="$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' \
+    actual="$(docker compose exec -T nacos curl --silent --show-error --output /dev/null --write-out '%{http_code}' \
       -X "$method" -H 'Content-Type: application/json' -d "$body" "$url")"
   else
-    actual="$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' \
+    actual="$(docker compose exec -T nacos curl --silent --show-error --output /dev/null --write-out '%{http_code}' \
       -X "$method" "$url")"
   fi
 
@@ -79,26 +79,26 @@ wait_for_url "http://localhost:${NACOS_CONSOLE_PORT:-18081}/" "Nacos console"
 wait_for_database "secondlight-user-db"
 wait_for_database "secondlight-item-db"
 wait_for_database "secondlight-order-db"
-wait_for_health "http://localhost:${USER_SERVICE_PORT:-18093}/actuator/health" "user-service"
-wait_for_health "http://localhost:${ITEM_SERVICE_PORT:-18091}/actuator/health" "item-service"
-wait_for_health "http://localhost:${ORDER_SERVICE_PORT:-18092}/actuator/health" "order-service"
+wait_for_health "http://user-service:8083/actuator/health" "user-service"
+wait_for_health "http://item-service:8081/actuator/health" "item-service"
+wait_for_health "http://order-service:8082/actuator/health" "order-service"
 
-curl --fail --silent "http://localhost:${ITEM_SERVICE_PORT:-18091}/api/items/item-1001" >/dev/null
-curl --fail --silent -X POST \
+docker compose exec -T nacos curl --fail --silent "http://item-service:8081/api/items/item-1001" >/dev/null
+docker compose exec -T nacos curl --fail --silent -X POST \
   -H 'Content-Type: application/json' \
   -d '{"itemId":"item-1001","buyerId":"buyer-1001"}' \
-  "http://localhost:${ORDER_SERVICE_PORT:-18092}/api/orders" >/dev/null
+  "http://order-service:8082/api/orders" >/dev/null
 printf 'cross-service order smoke test passed\n'
 
 expect_http_status POST \
-  "http://localhost:${ORDER_SERVICE_PORT:-18092}/api/orders" \
+  "http://order-service:8082/api/orders" \
   "409" \
   '{"itemId":"missing-item","buyerId":"buyer-1001"}'
 
 before_unavailable_count="$(order_count)"
 docker compose stop item-service >/dev/null
 expect_http_status POST \
-  "http://localhost:${ORDER_SERVICE_PORT:-18092}/api/orders" \
+  "http://order-service:8082/api/orders" \
   "503" \
   '{"itemId":"item-1002","buyerId":"buyer-1001"}'
 after_unavailable_count="$(order_count)"
@@ -110,10 +110,10 @@ fi
 printf 'failed dependency request did not create an order\n'
 
 docker compose start item-service >/dev/null
-wait_for_health "http://localhost:${ITEM_SERVICE_PORT:-18091}/actuator/health" "item-service after recovery"
+wait_for_health "http://item-service:8081/actuator/health" "item-service after recovery"
 sleep 10
 expect_http_status POST \
-  "http://localhost:${ORDER_SERVICE_PORT:-18092}/api/orders" \
+  "http://order-service:8082/api/orders" \
   "201" \
   '{"itemId":"item-1002","buyerId":"buyer-1001"}'
 printf 'service recovery smoke test passed\n'

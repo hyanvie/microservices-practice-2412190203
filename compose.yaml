@@ -97,8 +97,6 @@ services:
         condition: service_healthy
       nacos:
         condition: service_healthy
-    ports:
-      - "127.0.0.1:${USER_SERVICE_PORT:-18093}:8083"
 
   item-service:
     build:
@@ -122,8 +120,6 @@ services:
         condition: service_healthy
       nacos:
         condition: service_healthy
-    ports:
-      - "127.0.0.1:${ITEM_SERVICE_PORT:-18091}:8081"
 
   order-service:
     build:
@@ -144,8 +140,6 @@ services:
       NACOS_PASSWORD: "${NACOS_PASSWORD:?Set NACOS_PASSWORD in .env after initializing Nacos}"
       NACOS_GROUP: ${NACOS_GROUP:-DEFAULT_GROUP}
       NACOS_DISCOVERY_ENABLED: "true"
-    ports:
-      - "127.0.0.1:${ORDER_SERVICE_PORT:-18092}:8082"
     depends_on:
       item-service:
         condition: service_started

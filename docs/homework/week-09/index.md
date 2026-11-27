@@ -119,7 +119,7 @@ curl -sS -o /dev/null -w '未登录访问 HTTP %{http_code}\n' \
 | 接口 | 访问规则 |
 |---|---|
 | `POST /api/users/login`、`GET /api/users/{userId}/exists` | 匿名 |
-| `GET /api/items/**`、`GET /actuator/health` | 匿名 |
+| `GET /api/items/{itemId}`、`GET /actuator/health` | 匿名 |
 | `POST /api/items/{itemId}/reserve` | BUYER |
 | `/api/users/buyer/**` | BUYER |
 | `/api/users/seller/**` | SELLER |
@@ -278,3 +278,9 @@ API Gateway 已新增独立 Spring Cloud Gateway 工程，并在 Compose 中接�
 | admin-1001 | 管理员 / ADMIN | 密码与登录方式见“认证服务” |
 
 演示账号凭据和 JWT 验证结果见下方“认证服务”小节。
+
+## 批改后调整
+
+默认 Compose 只发布网关的业务端口，用户、商品和订单服务通过容器网络互通。验收时用
+`docker compose ps` 确认三个业务服务没有宿主机端口映射，运行
+`bash scripts/auth-test.sh` 检查网关的登录和授权，再运行内部冒烟脚本检查跨服务调用。
