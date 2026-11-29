@@ -40,6 +40,22 @@
 
 ![Ubuntu 终端验证商品服务热更新](screenshots/02-config-center-hot-refresh.png)
 
-### 作业系统说明
+## 多环境配置
 
-商品和订单服务通过 Nacos Config 集中管理日志级别，开发与测试环境使用独立命名空间。修改开发环境的商品日志级别后运行 scripts/config-test.sh，脚本从服务读取并核对实际日志级别，确认配置热更新。
+本地开发使用 `dev` 命名空间，自动测试或演示使用 `test` 命名空间。
+商品和订单服务都通过 `CONFIG_ENV` 选择命名空间和 Data ID 后缀，配置组为 `SECONDLIGHT`。
+在 Nacos 控制台为两个环境各发布两份 YAML。每份配置的 Data ID、Group 和用途见[配置清单](../../configuration.md)。
+
+在仓库根目录运行以下命令，切换到测试环境并检查两个容器的命名空间和生效日志级别。
+
+```bash
+CONFIG_ENV=test docker compose up -d --no-build item-service order-service
+docker compose exec -T item-service printenv NACOS_CONFIG_NAMESPACE
+docker compose exec -T order-service printenv NACOS_CONFIG_NAMESPACE
+bash scripts/config-test.sh ERROR WARN
+```
+
+本地验证时，两个服务的命名空间均为 `test`，商品服务的日志级别为 `ERROR`，订单服务为 `WARN`。
+需要切回本地开发时，运行 `CONFIG_ENV=dev docker compose up -d --no-build item-service order-service`。
+
+![终端验证两个服务的 test 命名空间和日志级别](screenshots/03-multi-env-test-verification.png)
