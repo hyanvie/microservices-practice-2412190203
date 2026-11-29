@@ -59,3 +59,30 @@ bash scripts/config-test.sh ERROR WARN
 需要切回本地开发时，运行 `CONFIG_ENV=dev docker compose up -d --no-build item-service order-service`。
 
 ![终端验证两个服务的 test 命名空间和日志级别](screenshots/03-multi-env-test-verification.png)
+
+## 动态配置验证
+
+商品和订单服务通过 `spring.config.import` 导入 Nacos 配置，`refreshEnabled=true` 使服务能够接收配置变更。
+本次修改商品服务的 `logging.level.com.zjgsu.hyh.service`，并以订单服务作为对照。
+脚本查询只读 Actuator 端点，检查配置级别和生效级别，同时输出容器 ID、启动时间和镜像 ID。
+
+在仓库根目录切到开发环境。在 Nacos 的 `dev` 命名空间、`SECONDLIGHT` 组下确认两个服务的日志级别均为 `WARN`，再执行初始检查。
+
+```bash
+CONFIG_ENV=dev docker compose up -d --no-build item-service order-service
+bash scripts/config-test.sh WARN WARN
+```
+
+在控制台仅将 `item-service-dev.yaml` 的日志级别改为 `ERROR` 并发布，然后直接运行验证脚本。
+
+```bash
+bash scripts/config-test.sh ERROR WARN
+```
+
+本地实测商品服务的配置级别和生效级别都从 `WARN` 变为 `ERROR`，订单服务保持 `WARN`。
+两次检查中，两个服务的容器 ID、启动时间和镜像 ID 均一致，证明配置修改无需重新打包或重启。
+验证结束后，可将商品日志级别发布回 `WARN`。
+
+![发布前：商品和订单服务均为 WARN](screenshots/04-dynamic-config-before.png)
+
+![发布后：商品服务为 ERROR，订单服务仍为 WARN](screenshots/05-dynamic-config-after.png)
