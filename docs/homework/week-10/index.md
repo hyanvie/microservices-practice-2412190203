@@ -36,7 +36,9 @@
 
 在本地 Compose 实测，开发环境首次读取的日志级别为商品 `WARN`、订单 `WARN`。仅发布商品配置后，商品刷新为 `ERROR`，订单仍为 `WARN`，商品容器 ID 保持一致。切换到测试环境，两项分别读取到 `ERROR`、`WARN`。生产环境记录了配置约定，未部署。
 
-![配置验证实际输出图](screenshots/01-config-verification.png)
+![Ubuntu 终端验证初始日志级别](screenshots/01-config-center-initial-load.png)
+
+![Ubuntu 终端验证商品服务热更新](screenshots/02-config-center-hot-refresh.png)
 
 ### 作业系统说明
 
