@@ -86,3 +86,20 @@ bash scripts/config-test.sh ERROR WARN
 ![发布前：商品和订单服务均为 WARN](screenshots/04-dynamic-config-before.png)
 
 ![发布后：商品服务为 ERROR，订单服务仍为 WARN](screenshots/05-dynamic-config-after.png)
+
+## 安全配置
+
+Compose 从仓库根目录读取本地 `.env`，通过环境变量传递 Nacos 认证信息及 JWT 密钥。
+版本库提供包含占位值的[环境变量模板](../../../.env.example)，本地设置方法见 [README](../../../README.md)。
+微服务 Compose 中的数据库默认密码仅用于课程演示。
+
+在仓库根目录运行以下命令检查配置和 Git 跟踪状态。
+
+```bash
+docker compose config --quiet
+docker compose --env-file .env.example config --quiet
+git check-ignore -v .env
+git ls-files -- .env .env.example
+```
+
+本地配置和模板均通过 Compose 解析检查。`.env` 命中忽略规则，Git 跟踪列表仅输出 `.env.example`。

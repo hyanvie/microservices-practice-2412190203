@@ -360,7 +360,7 @@ mysql -u secondlight -p -D secondlight -e "SHOW TABLES; SELECT id,title,status F
 不要将其中的真实密码提交到 Git：
 
 ```powershell
-Copy-Item .env.example .env
+if (!(Test-Path .env)) { Copy-Item .env.example .env }
 docker compose up -d --build
 docker compose ps
 docker compose logs --tail 100 app
@@ -471,9 +471,18 @@ Config Starter；测试仍不依赖真实 Nacos 或 MySQL。
 `NACOS_PASSWORD` 填写 Nacos 管理员初始化并改密后的账号密码：
 
 ```powershell
-Copy-Item .env.example .env
+if (!(Test-Path .env)) { Copy-Item .env.example .env }
 # 编辑 .env，替换所有 replace-with-* 占位值
 ```
+
+使用 WSL Ubuntu 时，在仓库根目录执行 `test -f .env || cp .env.example .env`，再运行
+`chmod 600 .env`。用 `openssl rand -base64 32` 生成 `NACOS_AUTH_TOKEN`，
+用 `openssl rand -hex 32` 分别为 `JWT_SECRET`、`NACOS_AUTH_IDENTITY_KEY`
+和 `NACOS_AUTH_IDENTITY_VALUE` 生成随机值，再填入本地 `.env`。
+单体数据库的 `MYSQL_PASSWORD` 与 `DB_PASSWORD` 应填写相同的本地密码。
+微服务 Compose 中的数据库默认密码仅用于课程演示。
+
+运行 `docker compose config --quiet` 校验配置，运行 `git check-ignore -v .env` 检查忽略规则。
 
 按“先初始化、后注册”的顺序启动：
 
