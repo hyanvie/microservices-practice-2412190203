@@ -1,4 +1,21 @@
 services:
+  rabbitmq:
+    image: rabbitmq:4.4.1-management
+    hostname: secondlight-rabbitmq
+    restart: unless-stopped
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-secondlight}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:-secondlight_dev}
+    ports:
+      - "127.0.0.1:${RABBITMQ_MANAGEMENT_PORT:-15673}:15672"
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "check_port_connectivity"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
   nacos:
     image: nacos/nacos-server:v3.2.4
     container_name: secondlight-nacos
@@ -81,6 +98,11 @@ services:
     container_name: secondlight-user-service
     restart: unless-stopped
     environment:
+      MESSAGING_ENABLED: "true"
+      SPRING_RABBITMQ_HOST: rabbitmq
+      SPRING_RABBITMQ_USERNAME: ${RABBITMQ_USER:-secondlight}
+      SPRING_RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:-secondlight_dev}
+      SPRING_RABBITMQ_LISTENER_SIMPLE_DEFAULT_REQUEUE_REJECTED: 'false'
       SERVER_PORT: 8083
       JWT_SECRET: "${JWT_SECRET:?Set JWT_SECRET in .env (32+ random bytes)}"
       JWT_TTL_MINUTES: ${JWT_TTL_MINUTES:-60}
@@ -93,6 +115,8 @@ services:
       NACOS_GROUP: ${NACOS_GROUP:-DEFAULT_GROUP}
       NACOS_DISCOVERY_ENABLED: "true"
     depends_on:
+      rabbitmq:
+        condition: service_healthy
       user-db:
         condition: service_healthy
       nacos:
@@ -132,6 +156,14 @@ services:
     container_name: secondlight-order-service
     restart: unless-stopped
     environment:
+      MESSAGING_ENABLED: "true"
+      SPRING_RABBITMQ_HOST: rabbitmq
+      SPRING_RABBITMQ_USERNAME: ${RABBITMQ_USER:-secondlight}
+      SPRING_RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:-secondlight_dev}
+      SPRING_RABBITMQ_CONNECTION_TIMEOUT: 3s
+      SPRING_RABBITMQ_PUBLISHER_CONFIRM_TYPE: correlated
+      SPRING_RABBITMQ_PUBLISHER_RETURNS: 'true'
+      SPRING_RABBITMQ_TEMPLATE_MANDATORY: 'true'
       SERVER_PORT: 8082
       DB_URL: jdbc:mysql://order-db:3306/secondlight_order?useUnicode=true&characterEncoding=utf8&serverTimezone=UTC
       DB_USERNAME: order_user
@@ -147,6 +179,8 @@ services:
       NACOS_GROUP: ${NACOS_GROUP:-DEFAULT_GROUP}
       NACOS_DISCOVERY_ENABLED: "true"
     depends_on:
+      rabbitmq:
+        condition: service_healthy
       item-service:
         condition: service_started
       order-db:
@@ -191,3 +225,4 @@ volumes:
   user-db-data:
   item-db-data:
   order-db-data:
+  rabbitmq-data:

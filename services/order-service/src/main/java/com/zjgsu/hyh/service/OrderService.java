@@ -2,10 +2,12 @@ package com.zjgsu.hyh.service;
 
 import com.zjgsu.hyh.client.ItemClient;
 import com.zjgsu.hyh.client.ItemView;
+import com.zjgsu.hyh.messaging.OrderCreatedPublisher;
 import feign.FeignException;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -18,15 +20,22 @@ public class OrderService {
     private final ItemClient itemClient;
     private final Map<String, OrderView> orders = new ConcurrentHashMap<>();
     private final JdbcTemplate jdbcTemplate;
+    private final Optional<OrderCreatedPublisher> publisher;
 
     public OrderService(ItemClient itemClient) {
         this(itemClient, null);
     }
 
-    @Autowired
     public OrderService(ItemClient itemClient, JdbcTemplate jdbcTemplate) {
+        this(itemClient, jdbcTemplate, Optional.empty());
+    }
+
+    @Autowired
+    public OrderService(ItemClient itemClient, JdbcTemplate jdbcTemplate,
+            Optional<OrderCreatedPublisher> publisher) {
         this.itemClient = itemClient;
         this.jdbcTemplate = jdbcTemplate;
+        this.publisher = publisher;
     }
 
     public OrderView createOrder(String itemId, String buyerId) {
@@ -58,6 +67,7 @@ public class OrderService {
                     order.price(),
                     order.status(),
                     order.createdAt());
+            publisher.ifPresent(sender -> sender.publish(order));
         } else {
             orders.put(order.id(), order);
         }
