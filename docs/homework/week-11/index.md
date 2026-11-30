@@ -41,3 +41,24 @@ bash scripts/messaging-test.sh
 ![RabbitMQ 4.3.6 与订单发布消费日志](screenshots/01-rabbitmq-version-and-message-flow.png)
 
 ![RabbitMQ 停止时的订单发布失败日志](screenshots/02-rabbitmq-publish-failure.png)
+
+## 可观察证据
+
+订单接口返回 HTTP 201 后，可通过同一订单 ID 核对生产者的发布确认和消费者的处理日志，再检查 RabbitMQ 队列的消费者数量和积压情况。本节的异步业务结果是用户服务记录通知处理日志。
+
+在仓库根目录运行以下命令。
+
+```bash
+bash scripts/messaging-test.sh
+docker compose exec -T rabbitmq rabbitmqctl -q list_queues \
+  name consumers messages_ready messages_unacknowledged
+docker compose exec -T rabbitmq rabbitmqctl -q list_bindings \
+  source_name destination_name routing_key
+```
+
+- **队列状态**。Queue `secondlight.user.order-created.notifications` 通过 `order.created.v1` 绑定至 Exchange `secondlight.orders`。验证结束后有 1 个消费者，待消费和未确认消息均为 0。
+- **服务日志与异步结果**。订单 `ff9d792c-34c1-42c8-aab9-c514796c4f35` 创建返回 HTTP 201，订单服务记录 `OrderCreated published`，用户服务记录 `OrderCreated consumed`，两条日志的 `eventId` 和 `orderId` 一致。消费成功日志表示通知处理流程已运行到记录结果的步骤。
+
+[查看订单创建、发布和消费日志截图](screenshots/01-rabbitmq-version-and-message-flow.png)。
+
+![RabbitMQ 通知队列详情，1 个消费者，Ready 与 Unacked 均为 0](screenshots/03-rabbitmq-notification-queue.png)
