@@ -37,3 +37,7 @@ bash scripts/messaging-test.sh
 
 - `rabbitmq-diagnostics -q server_version` 返回 `4.3.6`。正常验证返回 HTTP 201，并找到订单 `2bd0ddfd-e8d4-465d-a4e8-95a7e704c6f4` 对应的发布确认和消费日志。
 - 停止本地 RabbitMQ 后创建演示订单，接口仍返回 HTTP 201，订单服务对订单 `3f75afde-f295-44c7-a7f8-5b7863f578d5` 记录发布失败 WARN。恢复 RabbitMQ 后，重跑脚本，新订单 `cae3bf91-b35a-4d64-98c1-008b9fb5907f` 再次完成发送和消费。
+
+![RabbitMQ 4.3.6 与订单发布消费日志](screenshots/01-rabbitmq-version-and-message-flow.png)
+
+![RabbitMQ 停止时的订单发布失败日志](screenshots/02-rabbitmq-publish-failure.png)
