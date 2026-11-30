@@ -27,6 +27,6 @@ SecondLight 的订单服务在订单写入 MySQL 后发布 `OrderCreated`。用�
 
 生产者检查 RabbitMQ 发布确认及未路由返回。发送失败记录订单 ID，已落库的订单仍可查询。消费者校验事件名称、版本和必要标识，成功返回后由容器确认，处理异常由容器记录并拒绝重新入队。当前实现没有事务发件箱、发布补偿或死信队列，数据库写入与消息发布之间仍可能丢失事件。重复投递可能产生重复日志。
 
-Compose 使用 RabbitMQ 4.4.1，管理界面默认监听本机 15673。课程本地默认账户可通过 `RABBITMQ_USER` 和 `RABBITMQ_PASSWORD` 覆盖。
+Compose 使用 RabbitMQ 4.3.6，管理界面默认监听本机 15673。课程本地默认账户可通过 `RABBITMQ_USER` 和 `RABBITMQ_PASSWORD` 覆盖。
 
 运行及验证方式见[第十一周作业](homework/week-11/index.md)。

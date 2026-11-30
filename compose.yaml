@@ -1,6 +1,6 @@
 services:
   rabbitmq:
-    image: rabbitmq:4.4.1-management
+    image: rabbitmq:4.3.6-management
     hostname: secondlight-rabbitmq
     restart: unless-stopped
     environment:
@@ -9,7 +9,7 @@ services:
     ports:
       - "127.0.0.1:${RABBITMQ_MANAGEMENT_PORT:-15673}:15672"
     volumes:
-      - rabbitmq-data:/var/lib/rabbitmq
+      - rabbitmq-43-data:/var/lib/rabbitmq
     healthcheck:
       test: ["CMD", "rabbitmq-diagnostics", "-q", "check_port_connectivity"]
       interval: 5s
@@ -225,4 +225,4 @@ volumes:
   user-db-data:
   item-db-data:
   order-db-data:
-  rabbitmq-data:
+  rabbitmq-43-data:

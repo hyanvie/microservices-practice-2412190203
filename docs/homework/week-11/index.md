@@ -16,3 +16,24 @@ bash scripts/messaging-test.sh
 ### 验证结果
 
 本地 Compose 实测返回 HTTP 201，订单服务记录了 RabbitMQ 发布确认，用户服务随后记录了消费成功。两条日志的 eventId 和 orderId 均为 6965019e-d30a-4598-8c77-50cc6dfe85d1。
+
+## 集成 RabbitMQ
+
+根目录 `compose.yaml` 使用 `rabbitmq:4.3.6-management`。订单服务和用户服务在 RabbitMQ 健康检查通过后启动，并通过 Compose 内网连接 Broker。本机管理界面默认使用 15673 端口。4.3 实例使用独立的 `rabbitmq-43-data` 卷，原 4.4 数据卷予以保留。
+
+订单落库后，生产者向 `secondlight.orders` 发布 `OrderCreated`，等待 Broker 确认并检查未路由返回。用户服务监听 `secondlight.user.order-created.notifications`，校验事件后记录消费结果。发布失败、超时或未路由时记录订单 ID 和错误信息，订单仍保留在数据库中。消费处理异常由监听容器记录并拒绝重新入队。
+
+在仓库根目录运行以下命令。
+
+```bash
+docker compose up -d --build user-service order-service
+docker compose exec -T rabbitmq rabbitmq-diagnostics -q server_version
+bash scripts/messaging-test.sh
+```
+
+脚本先等待队列出现活跃消费者，再创建演示订单。只有找到同一订单的发布确认和消费日志才返回成功。
+
+### 验证结果
+
+- `rabbitmq-diagnostics -q server_version` 返回 `4.3.6`。正常验证返回 HTTP 201，并找到订单 `2bd0ddfd-e8d4-465d-a4e8-95a7e704c6f4` 对应的发布确认和消费日志。
+- 停止本地 RabbitMQ 后创建演示订单，接口仍返回 HTTP 201，订单服务对订单 `3f75afde-f295-44c7-a7f8-5b7863f578d5` 记录发布失败 WARN。恢复 RabbitMQ 后，重跑脚本，新订单 `cae3bf91-b35a-4d64-98c1-008b9fb5907f` 再次完成发送和消费。
