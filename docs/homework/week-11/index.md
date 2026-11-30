@@ -8,7 +8,7 @@
 
 ```bash
 docker compose up -d --build user-service order-service
-bash scripts/messaging-test.sh
+bash scripts/message-test.sh
 ```
 
 脚本依赖 Docker Compose、Bash 和 Python 3，通过 Compose 内部网络请求订单接口。每次执行创建一笔课程演示订单，成功时输出 HTTP 201 以及同一订单对应的发布确认和消费日志。任一日志超时都会退出并返回失败。
@@ -28,7 +28,7 @@ bash scripts/messaging-test.sh
 ```bash
 docker compose up -d --build user-service order-service
 docker compose exec -T rabbitmq rabbitmq-diagnostics -q server_version
-bash scripts/messaging-test.sh
+bash scripts/message-test.sh
 ```
 
 脚本先等待队列出现活跃消费者，再创建演示订单。只有找到同一订单的发布确认和消费日志才返回成功。
@@ -49,7 +49,7 @@ bash scripts/messaging-test.sh
 在仓库根目录运行以下命令。
 
 ```bash
-bash scripts/messaging-test.sh
+bash scripts/message-test.sh
 docker compose exec -T rabbitmq rabbitmqctl -q list_queues \
   name consumers messages_ready messages_unacknowledged
 docker compose exec -T rabbitmq rabbitmqctl -q list_bindings \
@@ -62,3 +62,23 @@ docker compose exec -T rabbitmq rabbitmqctl -q list_bindings \
 [查看订单创建、发布和消费日志截图](screenshots/01-rabbitmq-version-and-message-flow.png)。
 
 ![RabbitMQ 通知队列详情，1 个消费者，Ready 与 Unacked 均为 0](screenshots/03-rabbitmq-notification-queue.png)
+
+## 测试
+
+`scripts/message-test.sh` 验证从创建订单到消费事件的完整流程。脚本先等待订单服务和通知队列的消费者就绪，再提交订单请求。只有接口返回 HTTP 201、生产者确认发布、消费者成功处理，且两条日志与本次订单 ID 一致时，脚本才返回成功。订单创建失败或等待日志超时会返回非零退出码。
+
+在仓库根目录运行以下命令。
+
+```bash
+docker compose up -d --build user-service order-service
+bash scripts/message-test.sh
+```
+
+正常用例实测订单 `e5fb6379-176f-4606-a41f-90e29171267e` 返回 HTTP 201，两条日志均包含该订单 ID，脚本退出码为 0。旧入口 `bash scripts/messaging-test.sh` 调用同一测试并通过。
+
+失败用例传入不存在的商品，实测收到 HTTP 409，脚本退出码为 1。
+
+```bash
+bash scripts/message-test.sh week11-missing-item
+echo "$?"
+```
