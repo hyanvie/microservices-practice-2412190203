@@ -164,6 +164,13 @@ services:
       SPRING_RABBITMQ_PUBLISHER_RETURNS: 'true'
       SPRING_RABBITMQ_TEMPLATE_MANDATORY: 'true'
       SERVER_PORT: 8082
+      SERVER_TOMCAT_ACCESSLOG_ENABLED: "${ORDER_ACCESS_LOG_ENABLED:-false}"
+      SERVER_TOMCAT_ACCESSLOG_DIRECTORY: /tmp/secondlight-order-access
+      SERVER_TOMCAT_ACCESSLOG_PREFIX: access
+      SERVER_TOMCAT_ACCESSLOG_SUFFIX: .log
+      SERVER_TOMCAT_ACCESSLOG_ROTATE: "false"
+      SERVER_TOMCAT_ACCESSLOG_BUFFERED: "false"
+      SERVER_TOMCAT_ACCESSLOG_PATTERN: "%m %U %s"
       DB_URL: jdbc:mysql://order-db:3306/secondlight_order?useUnicode=true&characterEncoding=utf8&serverTimezone=UTC
       DB_USERNAME: order_user
       DB_PASSWORD: order_pass

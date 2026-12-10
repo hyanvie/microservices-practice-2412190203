@@ -63,3 +63,65 @@ Compose 配置检查通过，网关镜像重新构建成功。启动命令返回
 | `01-scaling-config.png` | 扩容配置差异，展示移除固定容器名、订单路由和网关负载均衡依赖。 |
 | `02-compose-two-instances.png` | `docker compose ps order-service gateway-service` 输出，展示两个订单容器与网关的运行状态。 |
 | `03-nacos-order-instances.png` | Nacos 的 `order-service` 实例详情，展示两个实例的地址、端口和健康状态。 |
+
+
+## 三、扩容验证
+
+在仓库根目录使用 WSL Ubuntu 运行。脚本使用 Compose 中网关映射的端口和现有买家测试账号，也可通过 `BASE_URL`、`BUYER_ID`、`BUYER_PASSWORD` 和 `ITEM_ID` 指定本地实验参数。需要 Docker Compose、`curl`、`jq`。运行结束后，订单服务保持单实例，MySQL 卷和历史订单保留。
+
+```bash
+bash -n scripts/scaling-test.sh
+docker compose config --quiet
+(set -o pipefail; bash scripts/scaling-test.sh 2>&1 | tee /tmp/secondlight-scaling-test.log)
+```
+
+脚本按以下顺序执行，登录、创建订单、查询都通过同一个 Gateway 地址。
+
+1. 执行 `docker compose up -d --scale order-service=1 gateway-service`，等待单实例健康，保存原容器 ID。为订单买家字段加上本轮实验标识，核对创建返回 HTTP 201 和查询返回的四个关键字段。
+2. 执行 `docker compose up -d --scale order-service=2 gateway-service`，等待双实例健康，通过网关重复查询原订单。脚本核对原容器在扩容后的成功读取次数高于基线，且新增容器也产生同一订单的成功读取日志。
+3. 用 `docker stop <原容器 ID>` 停止原容器，等待剩余实例接手。通过网关连续三次读回原订单后，新建另一条带实验标识的订单并查询核对。
+4. 用 `docker start <原容器 ID>` 恢复原容器，等两个实例就绪后，用 `docker compose up -d --scale order-service=1 gateway-service` 缩容。通过网关核对两条记录的 ID、商品、买家和状态。
+
+脚本通过 `ORDER_ACCESS_LOG_ENABLED=true` 为本次实验启用订单服务的 Tomcat 访问日志。每个容器各自写入 `/tmp/secondlight-order-access/access.log`，只记录 HTTP 方法、路径与状态码。脚本按容器 ID 读取 `GET /api/orders/<订单 ID> 200`，结合实验唯一 ID 识别实际处理请求的实例。每轮检查最多 30 次，重试间隔为 2 秒。HTTP 请求有超时，创建失败时立即退出，以免重复写入。
+
+### 实际验证结果
+
+实验标识为 `week12-20261210T012156-9a406de0`，网关入口为 `http://127.0.0.1:8080`。脚本退出码为 0。
+
+| 订单 | ID | 商品 | 买家字段 | 状态 |
+| --- | --- | --- | --- | --- |
+| 单实例基线 | `cac1c0da-b00c-46b5-a69b-8d0b806d715b` | `item-1001` | `week12-20261210T012156-9a406de0-baseline` | `PENDING_PAYMENT` |
+| 停止原实例后创建 | `bc7827e8-9bfb-44f4-9109-a5963f475661` | `item-1001` | `week12-20261210T012156-9a406de0-survivor` | `PENDING_PAYMENT` |
+
+| 阶段 | 实测结果 |
+| --- | --- |
+| 单实例基线 | 原容器第 4 次健康检查通过。创建原订单返回 HTTP 201，随即读取返回 HTTP 200。 |
+| 双实例运行 | 双实例第 3 次健康检查通过。到第 13 次网关查询时，两个容器都记录了原订单的成功读取，且原容器的命中次数超过基线。 |
+| 停止原实例 | 第 10 次检查时累计连续三次读回原订单。通过网关新建第二笔订单返回 HTTP 201，第一次查询即读回该订单，新增实例的访问日志记录了 HTTP 200。 |
+| 恢复并缩容 | 第 4 次检查时原容器与新增容器均健康。缩容保留原容器，原订单在第 4 次检查读回，新订单在首次检查读回，两笔订单的关键字段均一致。 |
+
+扩容后从两个实例提取的访问日志如下，每行以完整容器 ID 开头，第一行对应原容器。
+
+```text
+0f5fe8057393d64e92914c8e7c2825a066d401b6d1726347fe90e1a63cea0d42 GET /api/orders/cac1c0da-b00c-46b5-a69b-8d0b806d715b 200
+3ca1b9ddfbaf63d5008b00144011afc0c30740cabe8a79d74f28d83fee76311c GET /api/orders/cac1c0da-b00c-46b5-a69b-8d0b806d715b 200
+```
+
+首次试跑在停止原实例后仅确认了一次读成功，紧随其后的写入超时。增加连续读取检查后，使用新的实验标识重新执行，四个阶段全部通过。
+
+### 截图
+
+在 `docs/homework/week-12/screenshots/` 保存以下两张验证截图。两条命令读取同一次执行的本地日志。
+
+| 文件名 | 内容 |
+| --- | --- |
+| `04-scaling-baseline-and-dual-routing.png` | 基线订单、原容器与新增容器 ID、两条实际访问日志。 |
+| `05-scaling-stop-and-scale-down.png` | 停止原实例后的读写、恢复和缩容后两个订单的读回，以及脚本最终通过结果。 |
+
+```bash
+sed -n '/^\[1\/4\]/,/^\[3\/4\]/{ /^\[3\/4\]/d; p; }' /tmp/secondlight-scaling-test.log |
+  grep -E '^\[|^PASS|^原容器|^新增容器|^网关入口|^[0-9a-f]{64} GET'
+
+sed -n '/^\[3\/4\]/,$p' /tmp/secondlight-scaling-test.log |
+  grep -E '^\[|^PASS|^\$ docker|^剩余容器|^缩容保留'
+```
