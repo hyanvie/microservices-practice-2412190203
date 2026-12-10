@@ -153,7 +153,6 @@ services:
       context: ./services/order-service
       dockerfile: Dockerfile
     image: secondlight-order-service:week06
-    container_name: secondlight-order-service
     restart: unless-stopped
     environment:
       MESSAGING_ENABLED: "true"
@@ -199,7 +198,7 @@ services:
       SERVER_PORT: 8080
       USER_SERVICE_URI: http://user-service:8083
       ITEM_SERVICE_URI: http://item-service:8081
-      ORDER_SERVICE_URI: http://order-service:8082
+      ORDER_SERVICE_URI: lb://order-service
       JWT_SECRET: "${JWT_SECRET:?Set JWT_SECRET in .env (32+ random bytes)}"
       JWT_TTL_MINUTES: ${JWT_TTL_MINUTES:-60}
       NACOS_SERVER_ADDR: nacos:8848
