@@ -23,6 +23,15 @@ public class AuthController {
         this.authService = authService;
     }
 
+    @PostMapping("/register")
+    public ResponseEntity<Void> register(@RequestBody RegisterRequest request) {
+        authService.register(request.userId(), request.password(), request.role());
+        return ResponseEntity.status(HttpStatus.CREATED).build();
+    }
+
+    public record RegisterRequest(String userId, String password, String role) {
+    }
+
     @PostMapping("/login")
     public LoginResult login(@RequestBody LoginRequest request) {
         if (request.userId() == null || request.password() == null || request.userId().isBlank()) {

@@ -34,6 +34,8 @@ done
 
 order_id="$(printf '%s' "${result%$'\n'*}" | python3 -c 'import json, sys; print(json.load(sys.stdin)["id"])')"
 printf 'HTTP 201 orderId=%s\n' "$order_id"
+docker compose exec -T nacos curl --fail --silent --show-error -X POST \
+  -H 'X-User-Id: week11-messaging-demo' "http://order-service:8082/api/orders/$order_id/cancel" >/dev/null
 for _ in {1..30}; do
   published="$(docker compose logs --since "$started_at" --no-color order-service |
     grep -F "OrderCreated published eventId=$order_id orderId=$order_id" || true)"

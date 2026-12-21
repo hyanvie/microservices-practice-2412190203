@@ -84,10 +84,13 @@ wait_for_health "http://item-service:8081/actuator/health" "item-service"
 wait_for_health "http://order-service:8082/actuator/health" "order-service"
 
 docker compose exec -T nacos curl --fail --silent "http://item-service:8081/api/items/item-1001" >/dev/null
-docker compose exec -T nacos curl --fail --silent -X POST \
+created_order=$(docker compose exec -T nacos curl --fail --silent -X POST \
   -H 'Content-Type: application/json' \
   -d '{"itemId":"item-1001","buyerId":"buyer-1001"}' \
-  "http://order-service:8082/api/orders" >/dev/null
+  "http://order-service:8082/api/orders")
+created_id=$(printf '%s' "$created_order" | python3 -c 'import json,sys; print(json.load(sys.stdin)["id"])')
+docker compose exec -T nacos curl --fail --silent -X POST -H 'X-User-Id: buyer-1001' \
+  "http://order-service:8082/api/orders/$created_id/cancel" >/dev/null
 printf 'cross-service order smoke test passed\n'
 
 expect_http_status POST \
@@ -112,8 +115,10 @@ printf 'failed dependency request did not create an order\n'
 docker compose start item-service >/dev/null
 wait_for_health "http://item-service:8081/actuator/health" "item-service after recovery"
 sleep 10
-expect_http_status POST \
-  "http://order-service:8082/api/orders" \
-  "201" \
-  '{"itemId":"item-1002","buyerId":"buyer-1001"}'
+created_order=$(docker compose exec -T nacos curl --fail --silent -X POST \
+  -H 'Content-Type: application/json' -d '{"itemId":"item-1002","buyerId":"buyer-1001"}' \
+  "http://order-service:8082/api/orders")
+created_id=$(printf '%s' "$created_order" | python3 -c 'import json,sys; print(json.load(sys.stdin)["id"])')
+docker compose exec -T nacos curl --fail --silent -X POST -H 'X-User-Id: buyer-1001' \
+  "http://order-service:8082/api/orders/$created_id/cancel" >/dev/null
 printf 'service recovery smoke test passed\n'

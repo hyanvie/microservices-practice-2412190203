@@ -6,6 +6,11 @@ CREATE TABLE IF NOT EXISTS items (
     on_sale BOOLEAN NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS item_reservations (
+    item_id VARCHAR(80) PRIMARY KEY,
+    order_id VARCHAR(80) NOT NULL UNIQUE
+);
+
 INSERT INTO items (id, title, price, seller_id, on_sale)
 SELECT 'item-1001', 'Java 编程教材', 35.00, 'seller-1001', TRUE
 WHERE NOT EXISTS (SELECT 1 FROM items WHERE id = 'item-1001');

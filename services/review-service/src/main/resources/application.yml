@@ -1,0 +1,35 @@
+spring:
+  application:
+    name: review-service
+  cloud:
+    nacos:
+      discovery:
+        server-addr: ${NACOS_SERVER_ADDR:localhost:8848}
+        username: ${NACOS_USERNAME:nacos}
+        password: ${NACOS_PASSWORD:}
+        group: ${NACOS_GROUP:DEFAULT_GROUP}
+        namespace: ${NACOS_NAMESPACE:}
+        enabled: ${NACOS_DISCOVERY_ENABLED:false}
+    openfeign:
+      client:
+        config:
+          order-service:
+            connectTimeout: 1000
+            readTimeout: 2000
+  datasource:
+    url: ${DB_URL:jdbc:mysql://localhost:3306/secondlight_review?useUnicode=true&characterEncoding=utf8&serverTimezone=UTC}
+    username: ${DB_USERNAME:review_user}
+    password: ${DB_PASSWORD:review_pass}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+  sql:
+    init:
+      mode: always
+
+server:
+  port: ${SERVER_PORT:8084}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info

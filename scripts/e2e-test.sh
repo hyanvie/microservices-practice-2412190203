@@ -214,3 +214,6 @@ body="${response%$'\n'*}"
 printf '%s' "$body" | python3 -c \
   'import json, sys; order = json.load(sys.stdin); assert order["itemId"] == "item-1001" and order["status"] == "PENDING_PAYMENT" and order["id"]'
 printf 'item-service recovery returned HTTP 201 with an order JSON response\n'
+order_id="$(printf '%s' "$body" | python3 -c 'import json,sys; print(json.load(sys.stdin)["id"])')"
+docker compose exec -T nacos curl --fail --silent --show-error -X POST \
+  -H "X-User-Id: e2e-success-${run_id}" "$ORDER_URL/api/orders/$order_id/cancel" >/dev/null

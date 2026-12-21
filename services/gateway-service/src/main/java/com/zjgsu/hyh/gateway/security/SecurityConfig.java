@@ -54,14 +54,22 @@ public class SecurityConfig {
                 .formLogin(form -> form.disable())
                 .authorizeExchange(auth -> auth
                         .pathMatchers(HttpMethod.GET, "/actuator/health").permitAll()
-                        .pathMatchers(HttpMethod.POST, "/api/users/login").permitAll()
-                        .pathMatchers(HttpMethod.GET, "/api/items/*").permitAll()
+                        .pathMatchers(HttpMethod.POST, "/api/users/login", "/api/users/register").permitAll()
+                        .pathMatchers("/api/items/internal/**").denyAll()
+                        .pathMatchers(HttpMethod.GET, "/api/items", "/api/items/*").permitAll()
+                        .pathMatchers(HttpMethod.POST, "/api/items").hasRole("SELLER")
+                        .pathMatchers(HttpMethod.PATCH, "/api/items/*/availability").hasRole("SELLER")
                         .pathMatchers(HttpMethod.POST, "/api/items/*/reserve").hasRole("BUYER")
                         .pathMatchers("/api/users/admin/**").hasRole("ADMIN")
                         .pathMatchers("/api/users/seller/**").hasRole("SELLER")
                         .pathMatchers("/api/users/buyer/**").hasRole("BUYER")
                         .pathMatchers(HttpMethod.POST, "/api/orders").hasRole("BUYER")
+                        .pathMatchers(HttpMethod.POST, "/api/orders/*/ship").hasRole("SELLER")
+                        .pathMatchers(HttpMethod.POST, "/api/orders/*/pay", "/api/orders/*/receive",
+                                "/api/orders/*/cancel").hasRole("BUYER")
                         .pathMatchers(HttpMethod.GET, "/api/users/*/exists").permitAll()
+                        .pathMatchers(HttpMethod.POST, "/api/reviews").hasAnyRole("BUYER", "SELLER")
+                        .pathMatchers(HttpMethod.GET, "/api/reviews/users/*", "/api/reviews/users/*/summary").permitAll()
                         .anyExchange().authenticated())
                 .oauth2ResourceServer(resource -> resource
                         .authenticationEntryPoint((exchange, ex) ->

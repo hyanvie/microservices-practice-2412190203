@@ -26,8 +26,14 @@ spring:
               uri: ${ORDER_SERVICE_URI:http://order-service:8082}
               predicates:
                 - Path=/api/orders/**
+            - id: review-service
+              uri: ${REVIEW_SERVICE_URI:lb://review-service}
+              predicates:
+                - Path=/api/reviews/**
 server:
   port: ${SERVER_PORT:8080}
+gateway:
+  item-rate-limit: ${ITEM_RATE_LIMIT:10}
 management:
   endpoints:
     web:

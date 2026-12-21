@@ -90,6 +90,23 @@ services:
       timeout: 5s
       retries: 20
 
+  review-db:
+    image: mysql:8.4.11
+    container_name: secondlight-review-db
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: secondlight_review
+      MYSQL_USER: review_user
+      MYSQL_PASSWORD: review_pass
+      MYSQL_ROOT_PASSWORD: ${REVIEW_DB_ROOT_PASSWORD:-review_root_pass}
+    volumes:
+      - review-db-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -ureview_user -preview_pass"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
   user-service:
     build:
       context: ./services/user-service
@@ -194,6 +211,29 @@ services:
       nacos:
         condition: service_healthy
 
+  review-service:
+    build:
+      context: ./services/review-service
+      dockerfile: Dockerfile
+    image: secondlight-review-service:week06
+    container_name: secondlight-review-service
+    restart: unless-stopped
+    environment:
+      SERVER_PORT: 8084
+      DB_URL: jdbc:mysql://review-db:3306/secondlight_review?useUnicode=true&characterEncoding=utf8&serverTimezone=UTC
+      DB_USERNAME: review_user
+      DB_PASSWORD: review_pass
+      NACOS_SERVER_ADDR: nacos:8848
+      NACOS_USERNAME: "${NACOS_USERNAME:?Set NACOS_USERNAME in .env after initializing Nacos}"
+      NACOS_PASSWORD: "${NACOS_PASSWORD:?Set NACOS_PASSWORD in .env after initializing Nacos}"
+      NACOS_GROUP: ${NACOS_GROUP:-DEFAULT_GROUP}
+      NACOS_DISCOVERY_ENABLED: "true"
+    depends_on:
+      review-db:
+        condition: service_healthy
+      nacos:
+        condition: service_healthy
+
   gateway-service:
     build:
       context: ./services/gateway-service
@@ -203,9 +243,11 @@ services:
     restart: unless-stopped
     environment:
       SERVER_PORT: 8080
+      ITEM_RATE_LIMIT: ${ITEM_RATE_LIMIT:-10}
       USER_SERVICE_URI: http://user-service:8083
       ITEM_SERVICE_URI: http://item-service:8081
       ORDER_SERVICE_URI: lb://order-service
+      REVIEW_SERVICE_URI: lb://review-service
       JWT_SECRET: "${JWT_SECRET:?Set JWT_SECRET in .env (32+ random bytes)}"
       JWT_TTL_MINUTES: ${JWT_TTL_MINUTES:-60}
       NACOS_SERVER_ADDR: nacos:8848
@@ -222,6 +264,8 @@ services:
         condition: service_started
       order-service:
         condition: service_started
+      review-service:
+        condition: service_started
     ports:
       - "127.0.0.1:${GATEWAY_PORT:-8080}:8080"
 
@@ -231,4 +275,5 @@ volumes:
   user-db-data:
   item-db-data:
   order-db-data:
+  review-db-data:
   rabbitmq-43-data:

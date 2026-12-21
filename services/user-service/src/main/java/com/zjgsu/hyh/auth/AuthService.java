@@ -11,6 +11,10 @@ import org.springframework.security.oauth2.jwt.JwtEncoder;
 import org.springframework.security.oauth2.jwt.JwtEncoderParameters;
 import org.springframework.security.oauth2.jwt.JwsHeader;
 import org.springframework.stereotype.Service;
+import org.springframework.dao.DuplicateKeyException;
+import org.springframework.http.HttpStatus;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
 @Service
 public class AuthService {
@@ -25,6 +29,22 @@ public class AuthService {
         this.passwordHasher = passwordHasher;
         this.jwtEncoder = jwtEncoder;
         this.tokenTtlMinutes = tokenTtlMinutes;
+    }
+
+    @Transactional
+    public void register(String userId, String password, String role) {
+        if (userId == null || !userId.matches("[a-zA-Z0-9_-]{3,64}")
+                || password == null || password.length() < 8 || password.length() > 128
+                || !("BUYER".equals(role) || "SELLER".equals(role))) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid registration");
+        }
+        try {
+            jdbcTemplate.update("INSERT INTO users (id) VALUES (?)", userId);
+            jdbcTemplate.update("INSERT INTO user_credentials (user_id, password_hash, role) VALUES (?, ?, ?)",
+                    userId, passwordHasher.hash(password), role);
+        } catch (DuplicateKeyException exception) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "User already exists", exception);
+        }
     }
 
     public LoginResult login(String userId, String password) {

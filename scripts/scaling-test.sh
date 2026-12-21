@@ -88,13 +88,13 @@ order_fields() {
 
 create_order() {
   local marker=$1 payload response body code
-  payload=$(jq -cn --arg item "$item_id" --arg buyer "$marker" '{itemId:$item,buyerId:$buyer}')
+  payload=$(jq -cn --arg item "$item_id" --arg buyer "$buyer_login" '{itemId:$item,buyerId:$buyer}')
   response=$(request /api/orders -H "Authorization: Bearer $token" -H 'Content-Type: application/json' \
     -d "$payload" -w $'\n%{http_code}') || fail "创建订单请求失败，未自动重试写入"
   code=${response##*$'\n'}
   body=${response%$'\n'*}
   [[ $code == 201 ]] || fail "创建订单预期 HTTP 201，实际 $code"
-  jq -ce --arg item "$item_id" --arg buyer "$marker" '
+  jq -ce --arg item "$item_id" --arg buyer "$buyer_login" '
     select((.id | type == "string" and length > 0) and .itemId == $item and
            .buyerId == $buyer and .status == "PENDING_PAYMENT") | {id,itemId,buyerId,status}
   ' <<<"$body"
@@ -170,12 +170,14 @@ timeout 40s docker stop "$original"
 wait_instances 1
 [[ ${instances[0]} == "$replica" ]] || fail "剩余容器不是新增实例"
 wait_matching_order "$order_a" 停止后原订单 3
+request "/api/orders/$id_a/cancel" -X POST -H "Authorization: Bearer $token" >/dev/null
 order_b=$(create_order "${run_id}-survivor")
 id_b=$(jq -r .id <<<"$order_b")
 [[ $id_a != "$id_b" ]] || fail "新旧订单 ID 重复"
 printf 'PASS 剩余实例创建订单 HTTP 201 %s\n' "$order_b"
 wait_matching_order "$order_b" 停止后新订单
 printf '剩余容器 %s %s\n' "$replica" "$(instance_read_log "$replica" "$id_b")"
+request "/api/orders/$id_b/cancel" -X POST -H "Authorization: Bearer $token" >/dev/null
 
 printf '\n[4/4] 恢复原实例并缩容\n'
 printf '$ docker start %s\n' "$original"
