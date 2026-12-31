@@ -1,3 +1,4 @@
+/**负责签发 JWT*/
 package com.zjgsu.hyh.auth;
 
 import java.time.Instant;

@@ -1,3 +1,4 @@
+/**将验证后的用户身份传给下游服务 */
 package com.zjgsu.hyh.gateway.security;
 
 import java.util.stream.Collectors;

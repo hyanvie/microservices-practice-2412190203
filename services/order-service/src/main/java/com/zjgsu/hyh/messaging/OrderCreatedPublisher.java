@@ -1,3 +1,4 @@
+/**发送订单创建消息 */
 package com.zjgsu.hyh.messaging;
 
 import com.zjgsu.hyh.service.OrderService.OrderView;

@@ -1,3 +1,4 @@
+/**接收消息并记录通知处理日志 */
 package com.zjgsu.hyh.service;
 
 import org.slf4j.Logger;

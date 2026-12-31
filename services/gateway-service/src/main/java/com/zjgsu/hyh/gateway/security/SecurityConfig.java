@@ -1,3 +1,4 @@
+/**负责验证 JWT */
 package com.zjgsu.hyh.gateway.security;
 
 import java.nio.charset.StandardCharsets;

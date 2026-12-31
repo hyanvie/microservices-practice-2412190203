@@ -23,6 +23,10 @@ public class OrderController {
         this.orderService = orderService;
     }
 
+    /**1. 读取请求中的商品 ID。
+     * 2. 获取网关传来的用户身份。
+     * 3. 调用 OrderService.createOrder()，创建成功后返回 HTTP 201。
+     * 下一步跳转到 orderService.createOrder()。 */
     @PostMapping
     public ResponseEntity<OrderView> createOrder(@RequestBody CreateOrderRequest request,
             @RequestHeader(value = "X-User-Id", required = false) String userId) {
