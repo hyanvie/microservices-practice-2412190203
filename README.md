@@ -81,56 +81,25 @@
 
 ```mermaid
 %%{init: {"themeVariables":{"fontSize":"20px"},"flowchart":{"nodeSpacing":12,"rankSpacing":28}}}%%
-flowchart TB
+graph TD
     P["拾光集<br/>二手交易平台"]
-
-    subgraph U["用户服务"]
-        direction TB
-        U1["注册登录"]
-        U2["JWT<br/>身份认证"]
-        U3["角色权限"]
-        U1 ~~~ U2 ~~~ U3
-    end
-
-    subgraph I["商品服务"]
-        direction TB
-        I1["商品发布"]
-        I2["商品上下架"]
-        I3["浏览与搜索"]
-        I4["商品详情"]
-        I5["库存管理"]
-        I1 ~~~ I2 ~~~ I3 ~~~ I4 ~~~ I5
-    end
-
-    subgraph O["订单服务"]
-        direction TB
-        O1["下单与<br/>库存锁定"]
-        O2["模拟支付"]
-        O3["发货与收货"]
-        O4["待支付<br/>订单取消"]
-        O5["订单查询"]
-        O1 ~~~ O2 ~~~ O3 ~~~ O4 ~~~ O5
-    end
-
-    subgraph R["评价服务"]
-        direction TB
-        R1["交易互评"]
-        R2["评价查询"]
-        R3["评分统计"]
-        R1 ~~~ R2 ~~~ R3
-    end
+    U["用户服务"]
+    I["商品服务"]
+    O["订单服务"]
+    R["评价服务"]
 
     P --> U
     P --> I
     P --> O
     P --> R
 
-    classDef feature fill:#e6f1fa,stroke:#91afc8,color:#164e80,stroke-width:1.5px
-    class P,U1,U2,U3,I1,I2,I3,I4,I5,O1,O2,O3,O4,O5,R1,R2,R3 feature
-    style U fill:#f6fafe,stroke:#91afc8,color:#164e80
-    style I fill:#f6fafe,stroke:#91afc8,color:#164e80
-    style O fill:#f6fafe,stroke:#91afc8,color:#164e80
-    style R fill:#f6fafe,stroke:#91afc8,color:#164e80
+    U --- U1["注册登录"] --- U2["JWT<br/>身份认证"] --- U3["角色权限"]
+    I --- I1["商品发布"] --- I2["商品上下架"] --- I3["浏览与搜索"] --- I4["商品详情"] --- I5["库存管理"]
+    O --- O1["下单与<br/>库存锁定"] --- O2["模拟支付"] --- O3["发货与收货"] --- O4["待支付<br/>订单取消"] --- O5["订单查询"]
+    R --- R1["交易互评"] --- R2["评价查询"] --- R3["评分统计"]
+
+    classDef feature fill:#e6f1fa,stroke:#91afc8,color:#164e80,stroke-width:1.5px,font-size:20px
+    class P,U,I,O,R,U1,U2,U3,I1,I2,I3,I4,I5,O1,O2,O3,O4,O5,R1,R2,R3 feature
 ```
 
 #### 用户服务（user-service）
@@ -273,7 +242,7 @@ stateDiagram-v2
 
 ```mermaid
 %%{init: {"themeVariables":{"fontSize":"20px"},"flowchart":{"curve":"linear","nodeSpacing":20,"rankSpacing":38}}}%%
-flowchart TD
+graph TD
     C["HTTP API<br/>客户端"]
     N["Nacos 注册<br/>与配置中心"]
     G["API 网关<br/>Spring Cloud<br/>Gateway"]
@@ -309,10 +278,14 @@ flowchart TD
     N -.-> I
     N -.-> U
 
-    classDef service fill:#e6f1fa,stroke:#91afc8,color:#164e80,stroke-width:1.5px
-    classDef database fill:#e6f1fa,stroke:#91afc8,color:#164e80,stroke-width:1.5px
+    classDef service fill:#e6f1fa,stroke:#91afc8,color:#164e80,stroke-width:1.5px,font-size:20px
+    classDef database fill:#e6f1fa,stroke:#91afc8,color:#164e80,stroke-width:1.5px,font-size:20px
     class C,N,G,R,O,I,M,U service
     class RD,OD,ID,UD database
+    style RD fill:#e6f1fa,stroke:#91afc8,color:#164e80
+    style OD fill:#e6f1fa,stroke:#91afc8,color:#164e80
+    style ID fill:#e6f1fa,stroke:#91afc8,color:#164e80
+    style UD fill:#e6f1fa,stroke:#91afc8,color:#164e80
 ```
 
 图中虚线表示 Nacos 注册发现关系。商品服务与订单服务同时使用 Nacos 配置中心进行日志级别热更新。
