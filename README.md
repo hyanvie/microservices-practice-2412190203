@@ -79,7 +79,59 @@
 
 平台围绕用户身份、商品管理、订单履约和交易评价组织业务，实际包含用户、商品、订单、评价四个业务服务及独立 API 网关。当前没有聊天服务，也没有站内聊天或议价接口。下图展示当前已实现的业务能力。
 
-![拾光集二手交易平台主要功能图](docs/images/readme/current-business-functions.png)
+```mermaid
+%%{init: {"themeVariables":{"fontSize":"20px"},"flowchart":{"nodeSpacing":12,"rankSpacing":28}}}%%
+flowchart TB
+    P["拾光集<br/>二手交易平台"]
+
+    subgraph U["用户服务"]
+        direction TB
+        U1["注册登录"]
+        U2["JWT<br/>身份认证"]
+        U3["角色权限"]
+        U1 ~~~ U2 ~~~ U3
+    end
+
+    subgraph I["商品服务"]
+        direction TB
+        I1["商品发布"]
+        I2["商品上下架"]
+        I3["浏览与搜索"]
+        I4["商品详情"]
+        I5["库存管理"]
+        I1 ~~~ I2 ~~~ I3 ~~~ I4 ~~~ I5
+    end
+
+    subgraph O["订单服务"]
+        direction TB
+        O1["下单与<br/>库存锁定"]
+        O2["模拟支付"]
+        O3["发货与收货"]
+        O4["待支付<br/>订单取消"]
+        O5["订单查询"]
+        O1 ~~~ O2 ~~~ O3 ~~~ O4 ~~~ O5
+    end
+
+    subgraph R["评价服务"]
+        direction TB
+        R1["交易互评"]
+        R2["评价查询"]
+        R3["评分统计"]
+        R1 ~~~ R2 ~~~ R3
+    end
+
+    P --> U
+    P --> I
+    P --> O
+    P --> R
+
+    classDef feature fill:#e6f1fa,stroke:#91afc8,color:#164e80,stroke-width:1.5px
+    class P,U1,U2,U3,I1,I2,I3,I4,I5,O1,O2,O3,O4,O5,R1,R2,R3 feature
+    style U fill:#f6fafe,stroke:#91afc8,color:#164e80
+    style I fill:#f6fafe,stroke:#91afc8,color:#164e80
+    style O fill:#f6fafe,stroke:#91afc8,color:#164e80
+    style R fill:#f6fafe,stroke:#91afc8,color:#164e80
+```
 
 #### 用户服务（user-service）
 
@@ -137,7 +189,43 @@
 
 下图对应实际服务：商品发布后直接可售，买家按标价下单；用户服务消费订单事件后仅记录日志。评价服务在创建评价时调用订单服务校验订单与参与者，尚无信用分联动。图中订单可继续支付或由买家主动取消；完成交易后双方独立评价，不要求先后顺序。
 
-![核心交易流程图](docs/images/readme/sequence-current.png)
+```mermaid
+%%{init: {"theme":"base","themeVariables":{"fontSize":"18px","actorBkg":"#e6f1fa","actorBorder":"#91afc8","actorTextColor":"#164e80","signalColor":"#334155","signalTextColor":"#164e80"},"sequence":{"actorMargin":12,"width":88,"height":48,"messageMargin":30,"messageFontSize":18,"noteFontSize":17,"actorFontSize":18,"wrap":true,"mirrorActors":true}}}%%
+sequenceDiagram
+    participant S as 卖家
+    participant I as 商品服务
+    participant B as 买家
+    participant O as 订单服务
+    participant M as RabbitMQ
+    participant U as 用户服务
+    participant R as 评价服务
+
+    S->>U: 卖家注册 / 登录，获取 JWT
+    B->>U: 买家注册 / 登录，获取 JWT
+    S->>I: 发布商品<br/>直接可售
+    B->>I: 浏览 / 标题搜索<br/>查看详情
+    B->>O: 按标价<br/>提交订单
+    O->>I: 查询商品<br/>校验可售及禁止自购
+    O->>I: 按订单 ID 预留库存
+    O->>O: 保存<br/>待支付订单
+    O->>M: 发布<br/>OrderCreated
+    M-->>O: 发布确认<br/>最长等待 3 秒
+    M-->>U: 异步消费<br/>并记录日志
+    B->>O: 模拟支付<br/>待发货
+    S->>O: 卖家发货，已发货
+    B->>O: 确认收货<br/>已完成
+    par 双方独立评价
+        B->>R: 买家评价卖家
+        R->>O: 查询订单，校验完成状态及参与者
+        R->>R: 保存评分<br/>与文字评价
+    and
+        S->>R: 卖家评价买家
+        R->>O: 查询订单，校验完成状态及参与者
+        R->>R: 保存评分<br/>与文字评价
+    end
+```
+
+> 业务请求统一经 API 网关。待支付时买家可取消订单并释放库存。订单创建事件由用户服务异步消费并记录日志，消息发布失败不会回滚已保存订单。
 
 #### 订单状态流转
 
@@ -183,7 +271,51 @@ stateDiagram-v2
 
 ## 系统架构
 
-![系统架构图](docs/images/readme/system-architecture.png)
+```mermaid
+%%{init: {"themeVariables":{"fontSize":"20px"},"flowchart":{"curve":"linear","nodeSpacing":20,"rankSpacing":38}}}%%
+flowchart TD
+    C["HTTP API<br/>客户端"]
+    N["Nacos 注册<br/>与配置中心"]
+    G["API 网关<br/>Spring Cloud<br/>Gateway"]
+    R["评价服务"]
+    O["订单服务"]
+    I["商品服务"]
+    M["RabbitMQ"]
+    U["用户服务"]
+
+    RD[("评价数据库")]
+    OD[("订单数据库")]
+    ID[("商品数据库")]
+    UD[("用户数据库")]
+
+    C --> G
+    G --> R
+    G --> O
+    G --> I
+    G --> U
+
+    R --> RD
+    R -->|OpenFeign<br/>校验订单| O
+    O --> OD
+    O -->|OpenFeign<br/>库存管理| I
+    O -->|发布订单事件| M
+    I --> ID
+    M -->|异步消费| U
+    U --> UD
+
+    N -.-> G
+    N -.-> R
+    N -.-> O
+    N -.-> I
+    N -.-> U
+
+    classDef service fill:#e6f1fa,stroke:#91afc8,color:#164e80,stroke-width:1.5px
+    classDef database fill:#e6f1fa,stroke:#91afc8,color:#164e80,stroke-width:1.5px
+    class C,N,G,R,O,I,M,U service
+    class RD,OD,ID,UD database
+```
+
+图中虚线表示 Nacos 注册发现关系。商品服务与订单服务同时使用 Nacos 配置中心进行日志级别热更新。
 
 业务服务分别拥有独立 MySQL 数据库、账号和命名数据卷；跨服务只传业务 ID，通过 API 交互，不跨库读写。Controller 接收请求，Service 处理规则，JdbcTemplate 访问本服务数据。早期 `monolith/` 使用 Spring Data JPA，保留用于对照演进过程，不由当前根目录 Compose 启动。
 
